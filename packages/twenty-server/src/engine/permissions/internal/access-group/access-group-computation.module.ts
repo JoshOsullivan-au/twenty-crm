@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 
+import { WorkspaceIteratorModule } from 'src/database/commands/command-runners/workspace-iterator.module';
 import { CacheLockModule } from 'src/engine/core-modules/cache-lock/cache-lock.module';
 import { MetricsModule } from 'src/engine/core-modules/metrics/metrics.module';
+import { RecomputeRecordAccessGroupIdsCommand } from 'src/engine/permissions/internal/access-group/commands/recompute-record-access-group-ids.command';
 import { RecomputeRecordAccessGroupIdsOfRecordsJob } from 'src/engine/permissions/internal/access-group/jobs/recompute-record-access-group-ids-of-records.job';
 import { ComputeRecordAccessGroupIdsDeferredOperationHandlerService } from 'src/engine/permissions/internal/access-group/deferred-operation-handlers/compute-record-access-group-ids-deferred-operation-handler.service';
 import { SyncAccessGroupsJob } from 'src/engine/permissions/internal/access-group/jobs/sync-access-groups.job';
@@ -13,7 +15,6 @@ import { RecordAccessGroupPropagationService } from 'src/engine/permissions/inte
 import { RecordAccessGroupComputationService } from 'src/engine/permissions/internal/access-group/services/record-access-group-computation.service';
 import { AccessGroupSyncService } from 'src/engine/permissions/internal/access-group/services/access-group-sync.service';
 import { RlsWorkspaceMemberRelationValueMapsCacheService } from 'src/engine/permissions/internal/rls/services/rls-workspace-member-relation-value-maps-cache.service';
-import { RelatedRecordPathReadModule } from 'src/engine/permissions/internal/related-record-path/related-record-path-read.module';
 import { RecordPermissionRepositoryModule } from 'src/engine/permissions/internal/record-permission-repository/record-permission-repository.module';
 import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache.module';
 import { WorkspaceMigrationRunnerModule } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-runner/workspace-migration-runner.module';
@@ -23,8 +24,8 @@ import { WorkspaceMigrationRunnerModule } from 'src/engine/workspace-manager/wor
     CacheLockModule,
     MetricsModule,
     RecordPermissionRepositoryModule,
-    RelatedRecordPathReadModule,
     WorkspaceCacheModule,
+    WorkspaceIteratorModule,
     WorkspaceMigrationRunnerModule,
   ],
   providers: [
@@ -37,6 +38,7 @@ import { WorkspaceMigrationRunnerModule } from 'src/engine/workspace-manager/wor
     AccessGroupSyncSchedulerService,
     ComputeRecordAccessGroupIdsDeferredOperationHandlerService,
     RecomputeRecordAccessGroupIdsOfRecordsJob,
+    RecomputeRecordAccessGroupIdsCommand,
     SyncAccessGroupsJob,
     RlsWorkspaceMemberRelationValueMapsCacheService,
   ],

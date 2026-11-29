@@ -1,6 +1,8 @@
 /* @license Enterprise */
 import { createOneOperationFactory } from 'test/integration/graphql/utils/create-one-operation-factory.util';
+import { deleteOneOperationFactory } from 'test/integration/graphql/utils/delete-one-operation-factory.util';
 import { makeGraphqlApiRequest } from 'test/integration/graphql/utils/make-graphql-api-request.util';
+import { restoreOneOperationFactory } from 'test/integration/graphql/utils/restore-one-operation-factory.util';
 import { updateOneOperationFactory } from 'test/integration/graphql/utils/update-one-operation-factory.util';
 import { createOneFieldMetadata } from 'test/integration/metadata/suites/field-metadata/utils/create-one-field-metadata.util';
 import { createOneObjectMetadata } from 'test/integration/metadata/suites/object-metadata/utils/create-one-object-metadata.util';
@@ -11,14 +13,12 @@ import { createOneRole } from 'test/integration/metadata/suites/role/utils/creat
 import { findAccessGroupPropagationProgress } from 'test/integration/metadata/suites/role/utils/find-access-group-propagation-progress.util';
 import { updateWorkspaceMemberRole } from 'test/integration/metadata/suites/role/utils/update-workspace-member-role.util';
 import { upsertRowLevelPermissionRules } from 'test/integration/metadata/suites/row-level-permission-predicate/utils/upsert-row-level-permission-rules.util';
-import { updateFeatureFlag } from 'test/integration/metadata/suites/utils/update-feature-flag.util';
 import { describePermissionTestWorkspace } from 'test/integration/permissions/utils/describe-permission-test-workspace.util';
 import { type PermissionTestRecordName } from 'test/integration/permissions/utils/permission-test-workspace.type';
 import { getAppProviderByClassName } from 'test/integration/utils/get-app-provider-by-class-name.util';
 import { resolveWorkspaceMemberAuthContext } from 'test/integration/utils/resolve-workspace-member-auth-context.util';
 import { waitForAllJobsToFinish } from 'test/integration/utils/wait-for-all-jobs-to-finish.util';
 import {
-  FeatureFlagKey,
   FieldMetadataType,
   RowLevelPermissionPredicateGroupLogicalOperator,
   RowLevelPermissionPredicateOperand,
@@ -191,18 +191,6 @@ describePermissionTestWorkspace({
     beforeAll(async () => {
       const workspace = findWorkspace();
       const token = workspace.adminAccessToken;
-
-      for (const featureFlag of [
-        FeatureFlagKey.IS_ACCESS_GROUPS_ENABLED,
-        FeatureFlagKey.IS_ROW_LEVEL_PERMISSION_RELATION_HOP_ENABLED,
-      ]) {
-        await updateFeatureFlag({
-          featureFlag,
-          value: true,
-          workspaceId: workspace.workspaceId,
-          expectToFail: false,
-        });
-      }
 
       const { objects } = await findManyObjectMetadata<{
         id: string;
@@ -454,7 +442,7 @@ describePermissionTestWorkspace({
       const metadataMaps =
         await getAppProviderByClassName<RecordAccessGroupMetadataMapsService>(
           'RecordAccessGroupMetadataMapsService',
-        ).findAfterEvictingLocalCache(workspace.workspaceId);
+        ).findAfterMarkingLocalCacheStale(workspace.workspaceId);
 
       expect(
         findAccessGroupValueLookups({
@@ -525,6 +513,51 @@ describePermissionTestWorkspace({
         'lowVisibilityTier',
         'mediumVisibilityTier',
       ]);
+    });
+
+    it('should revoke access when the team row is soft deleted and give it back on restore', async () => {
+      const teamRowId = await joinCompanyTeam({
+        workspaceMemberId: otherTeamMemberId,
+        record: 'mediumVisibilityTier',
+      });
+      const updateTeamRow = async (
+        operationFactory:
+          | typeof deleteOneOperationFactory
+          | typeof restoreOneOperationFactory,
+      ) => {
+        const response = await makeGraphqlApiRequest(
+          operationFactory({
+            objectMetadataSingularName: TEAM_OBJECT_NAME,
+            gqlFields: 'id',
+            recordId: teamRowId,
+          }),
+          findWorkspace().adminAccessToken,
+        );
+
+        expect(response.body.errors).toBeUndefined();
+
+        await syncAccessGroups();
+        await runPendingComputes();
+      };
+
+      await syncAccessGroups();
+      await runPendingComputes();
+
+      expect(
+        await findReadableVisibilityTierRecords(otherTeamMemberId),
+      ).toEqual(['lowVisibilityTier', 'mediumVisibilityTier']);
+
+      await updateTeamRow(deleteOneOperationFactory);
+
+      expect(
+        await findReadableVisibilityTierRecords(otherTeamMemberId),
+      ).toEqual(['lowVisibilityTier']);
+
+      await updateTeamRow(restoreOneOperationFactory);
+
+      expect(
+        await findReadableVisibilityTierRecords(otherTeamMemberId),
+      ).toEqual(['lowVisibilityTier', 'mediumVisibilityTier']);
     });
 
     it('should let a member read a record through the one-to-many team relation', async () => {
