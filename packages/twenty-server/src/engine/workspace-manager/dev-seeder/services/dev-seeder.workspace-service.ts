@@ -1,3 +1,4 @@
+import { ADMIN_ROLE_UNIVERSAL_IDENTIFIER } from 'src/engine/metadata-modules/role/constants/admin-role-universal-identifier.constant';
 import { seedAgentChatThreadInboxState } from 'src/engine/workspace-manager/dev-seeder/core/utils/seed-agent-chat-thread-inbox-state.util';
 import { backfillWorkspaceChatThreadOwnerGrants } from 'src/engine/metadata-modules/ai/ai-chat/utils/backfill-workspace-chat-thread-owner-grants.util';
 import { AgentHistoryWorkspaceStorageService } from 'src/engine/metadata-modules/ai/ai-history/services/agent-history-workspace-storage.service';
@@ -6,6 +7,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 
 import { DataSource, Repository } from 'typeorm';
+import { STANDARD_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIERS } from 'twenty-shared/metadata';
 import { ViewKey } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 import { v4 } from 'uuid';
@@ -23,6 +25,7 @@ import { type UpgradeMigrationStatus } from 'src/engine/core-modules/upgrade/upg
 import { WorkspaceEntity } from 'src/engine/core-modules/workspace/workspace.entity';
 import { AgentChatChannelMetadataService } from 'src/engine/metadata-modules/agent-chat-channel/services/agent-chat-channel-metadata.service';
 import { ObjectMetadataEntity } from 'src/engine/metadata-modules/object-metadata/object-metadata.entity';
+import { NavigationMenuItemEntity } from 'src/engine/metadata-modules/navigation-menu-item/entities/navigation-menu-item.entity';
 import { RoleEntity } from 'src/engine/metadata-modules/role/role.entity';
 import { ViewEntity } from 'src/engine/metadata-modules/view/entities/view.entity';
 import { WorkspaceCacheStorageService } from 'src/engine/workspace-cache-storage/workspace-cache-storage.service';
@@ -59,7 +62,6 @@ import { DevSeederWorkflowPendingInputWorkspaceService } from 'src/engine/worksp
 import { DevSeederMetadataService } from 'src/engine/workspace-manager/dev-seeder/metadata/services/dev-seeder-metadata.service';
 import { PrefillFrontComponentService } from 'src/engine/workspace-manager/standard-objects-prefill-data/services/prefill-front-component.service';
 import { getSeedFrontComponentDefinitions } from 'src/engine/workspace-manager/standard-objects-prefill-data/utils/prefill-front-component-definitions.util';
-import { STANDARD_ROLE } from 'src/engine/workspace-manager/twenty-standard-application/constants/standard-role.constant';
 import { TwentyStandardApplicationService } from 'src/engine/workspace-manager/twenty-standard-application/services/twenty-standard-application.service';
 import { WorkspaceMigrationValidateBuildAndRunService } from 'src/engine/workspace-manager/workspace-migration/services/workspace-migration-validate-build-and-run-service';
 import { TWENTY_CLI_APPLICATION_REGISTRATION } from 'src/engine/workspace-manager/twenty-standard-application/constants/twenty-cli-application-registration.constant';
@@ -143,6 +145,7 @@ export class DevSeederWorkspaceService {
     await this.twentyStandardApplicationService.synchronizeTwentyStandardApplicationOrThrow(
       {
         workspaceId,
+        shouldDeferActions: false,
       },
     );
 
@@ -198,7 +201,7 @@ export class DevSeederWorkspaceService {
       throw new Error('Company object metadata is required to seed AI chat');
     }
 
-    const [allCompaniesView, adminRole] = await Promise.all([
+    const [allCompaniesView, adminRole, workspaceSection] = await Promise.all([
       this.coreDataSource.getRepository(ViewEntity).findOneByOrFail({
         workspaceId,
         objectMetadataId: companyObjectMetadataItem.id,
@@ -206,8 +209,16 @@ export class DevSeederWorkspaceService {
       }),
       this.coreDataSource.getRepository(RoleEntity).findOneByOrFail({
         workspaceId,
-        universalIdentifier: STANDARD_ROLE.admin.universalIdentifier,
+        universalIdentifier: ADMIN_ROLE_UNIVERSAL_IDENTIFIER,
       }),
+      this.coreDataSource
+        .getRepository(NavigationMenuItemEntity)
+        .findOneByOrFail({
+          workspaceId,
+          universalIdentifier:
+            STANDARD_NAVIGATION_MENU_ITEM_UNIVERSAL_IDENTIFIERS.workspaceSection
+              .universalIdentifier,
+        }),
     ]);
 
     await this.prefillFrontComponentService.ensureSeeded({
@@ -219,6 +230,7 @@ export class DevSeederWorkspaceService {
       workspaceId,
       flatApplication: twentyStandardFlatApplication,
       objectMetadataItems,
+      workspaceSection,
       workspaceMigrationValidateBuildAndRunService:
         this.workspaceMigrationValidateBuildAndRunService,
     });

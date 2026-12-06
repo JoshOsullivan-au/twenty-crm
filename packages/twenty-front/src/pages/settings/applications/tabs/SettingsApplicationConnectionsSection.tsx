@@ -6,7 +6,7 @@ import { getSettingsPath } from 'twenty-shared/utils';
 import { SettingsApplicationAddConnectionButton } from '@/settings/applications/components/SettingsApplicationAddConnectionButton';
 import { SettingsApplicationConnectionProviderSection } from '@/settings/applications/components/SettingsApplicationConnectionProviderSection';
 import { SettingsApplicationConnectionChecks } from '@/settings/applications/components/SettingsApplicationConnectionChecks';
-import { SettingsApplicationConnectionName } from '@/settings/applications/components/SettingsApplicationConnectionName';
+import { SettingsConnectedAccountName } from '@/settings/accounts/components/SettingsConnectedAccountName';
 import { SettingsApplicationConnectionStatus } from '@/settings/applications/components/SettingsApplicationConnectionStatus';
 import { SettingsApplicationConnectionTableRows } from '@/settings/applications/components/SettingsApplicationConnectionTableRows';
 import { canStartConnectionProviderAuthorization } from '@/settings/applications/utils/canStartConnectionProviderAuthorization';
@@ -57,14 +57,12 @@ export const SettingsApplicationConnectionsSection = ({
           <SettingsApplicationConnectionProviderSection
             key={provider.id}
             providerDisplayName={provider.displayName}
-            providerLogoUrl={provider.logoUrl}
             description={t`Manage connections used by this app to call ${provider.displayName}.`}
             shouldShowMissingCredentialsBanner={!canStartAuthorization}
           >
             <SettingsApplicationConnectionChecks
-              applicationId={applicationId}
+              connectionProvider={provider}
               connections={providerConnections}
-              hasConnectionCheck={provider.hasConnectionCheck}
             />
             {providerConnections.length > 0 && (
               <Table>
@@ -100,8 +98,8 @@ export const SettingsApplicationConnectionsSection = ({
                         textOverflow="ellipsis"
                         whiteSpace="nowrap"
                       >
-                        <SettingsApplicationConnectionName
-                          connection={connection}
+                        <SettingsConnectedAccountName
+                          connectedAccount={{ ...connection, applicationId }}
                         />
                       </TableCell>
                       <TableCell clickable>

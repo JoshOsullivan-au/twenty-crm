@@ -1,18 +1,19 @@
+import { useAtomFamilySelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilySelectorValue';
+import { isMetadataStoreEntityUpToDateFamilySelector } from '@/metadata-store/states/isMetadataStoreEntityUpToDateFamilySelector';
+import { parseSplitViewPagesFromWorkspacePathname } from '@/app/routing/split-view/utils/parseSplitViewPagesFromWorkspacePathname';
 import { useWorkspaceRouteObjects } from '@/app/routing/components/WorkspaceRouteObjectsProvider';
 import { RouteContextStoreCoreObjectNameEffect } from '@/context-store/components/RouteContextStoreCoreObjectNameEffect';
 import { RouteContextStoreProviderEffect } from '@/context-store/components/RouteContextStoreProviderEffect';
-import { inboxNamesByLegacyNameSelector } from '@/ai-chat/states/selectors/inboxNamesByLegacyNameSelector';
-import { metadataStoreState } from '@/metadata-store/states/metadataStoreState';
 import { useIsSettingsPage } from '@/navigation/hooks/useIsSettingsPage';
 import { useLastVisitedView } from '@/navigation/hooks/useLastVisitedView';
 import { objectMetadataItemsSelector } from '@/object-metadata/states/objectMetadataItemsSelector';
-import { useAtomFamilyStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilyStateValue';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
+import { ObjectViewsLoadEffect } from '@/views/components/ObjectViewsLoadEffect';
 import { viewsSelector } from '@/views/states/selectors/viewsSelector';
 import { computeObjectViewTargetIds } from '@/views/utils/computeObjectViewTargetIds';
 import { isUsableLastVisitedView } from '@/views/utils/isUsableLastVisitedView';
 import { matchRoutes, useLocation, useSearchParams } from 'react-router-dom';
-import { AppPath } from 'twenty-shared/types';
+import { AppPath, StandardObjectNameSingular } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 import { ViewType } from '~/generated-metadata/graphql';
 import { isMatchingLocation } from '~/utils/isMatchingLocation';
@@ -50,13 +51,15 @@ const getViewId = ({
 export const RouteContextStoreProvider = () => {
   const location = useLocation();
   const routeObjects = useWorkspaceRouteObjects();
+  const recordPage = parseSplitViewPagesFromWorkspacePathname(
+    location.pathname,
+  )?.first;
   const isCoreWorkflowIndexPage = isMatchingLocation(
     location,
     AppPath.WorkflowIndexPage,
   );
   const isRecordIndexPage =
-    isCoreWorkflowIndexPage ||
-    isMatchingLocation(location, AppPath.RecordIndexPage);
+    isCoreWorkflowIndexPage || recordPage?.type === 'list';
   const isCoreWorkflowShowPage = isMatchingLocation(
     location,
     AppPath.WorkflowCoreShowPage,
@@ -69,28 +72,26 @@ export const RouteContextStoreProvider = () => {
     isMatchingLocation(location, AppPath.AiChat) ||
     isMatchingLocation(location, AppPath.AiChatInbox);
   const isRecordShowPage =
-    isCoreWorkflowShowPage ||
-    isAiChatPage ||
-    isMatchingLocation(location, AppPath.RecordShowPage);
+    isCoreWorkflowShowPage || isAiChatPage || recordPage?.type === 'record';
   const isStandalonePage = isMatchingLocation(location, AppPath.PageLayoutPage);
   const isCoreAgentPage =
     isMatchingLocation(location, AppPath.AgentIndexPage) ||
     isMatchingLocation(location, AppPath.AgentShowPage);
   const isSettingsPage = useIsSettingsPage();
-  const inboxNamesByLegacyName = useAtomStateValue(
-    inboxNamesByLegacyNameSelector,
-  );
 
   const objectNamePlural = routeParams?.objectNamePlural;
   const objectNameSingular = isAiChatPage
-    ? inboxNamesByLegacyName.agentChatThread
+    ? StandardObjectNameSingular.AgentChatThread
     : routeParams?.objectNameSingular;
 
   const [searchParams] = useSearchParams();
   const viewIdQueryParamRaw = searchParams.get('viewId');
 
   const objectMetadataItems = useAtomStateValue(objectMetadataItemsSelector);
-  const metadataStore = useAtomFamilyStateValue(metadataStoreState, 'views');
+  const areViewsUpToDate = useAtomFamilySelectorValue(
+    isMetadataStoreEntityUpToDateFamilySelector,
+    'views',
+  );
   const views = useAtomStateValue(viewsSelector);
 
   const objectMetadataItem = objectMetadataItems.find(
@@ -145,7 +146,7 @@ export const RouteContextStoreProvider = () => {
       isStandalonePage ||
       isSettingsPage ||
       isCoreAgentPage) &&
-    metadataStore.status === 'up-to-date';
+    areViewsUpToDate;
 
   const coreObjectName =
     isCoreWorkflowIndexPage || isCoreWorkflowShowPage ? 'workflow' : null;
@@ -154,6 +155,9 @@ export const RouteContextStoreProvider = () => {
   return (
     <>
       <RouteContextStoreCoreObjectNameEffect coreObjectName={coreObjectName} />
+      {isDefined(objectMetadataItem) && (
+        <ObjectViewsLoadEffect objectMetadataId={objectMetadataItem.id} />
+      )}
       {shouldComputeContextStore && (
         <RouteContextStoreProviderEffect
           viewId={isCoreWorkflowPage || isAiChatPage ? undefined : viewId}

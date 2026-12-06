@@ -77,4 +77,7 @@ export const TWENTY_PREVIOUS_VERSIONS = [
   '2.63.0',
   '2.64.0',
   '2.65.0',
+  '2.66.0',
+  '2.67.0',
+  '2.68.0',
 ] as const;

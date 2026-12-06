@@ -13,10 +13,6 @@ jest.mock('@/navigation/hooks/useLastVisitedView', () => ({
   }),
 }));
 
-jest.mock('@/ai-chat/states/selectors/inboxNamesByLegacyNameSelector', () => ({
-  inboxNamesByLegacyNameSelector: { key: 'inbox-names-by-legacy-name' },
-}));
-
 jest.mock('@/object-metadata/states/objectMetadataItemsSelector', () => ({
   objectMetadataItemsSelector: { key: 'object-metadata-items' },
 }));
@@ -25,13 +21,19 @@ jest.mock('@/views/states/selectors/viewsSelector', () => ({
   viewsSelector: { key: 'views' },
 }));
 
-jest.mock('@/ui/utilities/state/jotai/hooks/useAtomStateValue', () => ({
-  useAtomStateValue: ({ key }: { key: string }) => {
-    if (key === 'inbox-names-by-legacy-name') {
-      return { agentChatThread: 'agentChatThread' };
-    }
+const mockObjectViewsLoadEffect = jest.fn();
 
-    return key === 'object-metadata-items'
+jest.mock('@/views/components/ObjectViewsLoadEffect', () => ({
+  ObjectViewsLoadEffect: (props: { objectMetadataId: string }) => {
+    mockObjectViewsLoadEffect(props);
+
+    return null;
+  },
+}));
+
+jest.mock('@/ui/utilities/state/jotai/hooks/useAtomStateValue', () => ({
+  useAtomStateValue: ({ key }: { key: string }) =>
+    key === 'object-metadata-items'
       ? [
           {
             id: 'company-object',
@@ -50,8 +52,8 @@ jest.mock('@/ui/utilities/state/jotai/hooks/useAtomStateValue', () => ({
           },
           {
             id: 'chat-object',
-            namePlural: 'agentChatThreads',
-            nameSingular: 'agentChatThread',
+            namePlural: 'inboxThreads',
+            nameSingular: 'inboxThread',
           },
         ]
       : [
@@ -71,13 +73,15 @@ jest.mock('@/ui/utilities/state/jotai/hooks/useAtomStateValue', () => ({
             objectMetadataId: 'person-object',
             type: 'TABLE',
           },
-        ];
-  },
+        ],
 }));
 
-jest.mock('@/ui/utilities/state/jotai/hooks/useAtomFamilyStateValue', () => ({
-  useAtomFamilyStateValue: () => ({ status: 'up-to-date' }),
-}));
+jest.mock(
+  '@/ui/utilities/state/jotai/hooks/useAtomFamilySelectorValue',
+  () => ({
+    useAtomFamilySelectorValue: () => true,
+  }),
+);
 
 jest.mock('@/context-store/components/RouteContextStoreProviderEffect', () => ({
   RouteContextStoreProviderEffect: ({
@@ -207,6 +211,14 @@ const renderAt = (initialEntry: string, children: ReactNode) =>
   );
 
 describe('RouteContextStoreProvider', () => {
+  it('loads the views of the route object', () => {
+    renderAt('/objects/companies', <MainSurfaceRoutes />);
+
+    expect(mockObjectViewsLoadEffect).toHaveBeenLastCalledWith({
+      objectMetadataId: 'company-object',
+    });
+  });
+
   it('accepts a query-param view owned by the route object', () => {
     renderAt('/objects/companies?viewId=company-view', <MainSurfaceRoutes />);
 

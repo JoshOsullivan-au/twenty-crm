@@ -6,7 +6,6 @@ import { graphql, HttpResponse } from 'msw';
 import { Suspense, useEffect, useState } from 'react';
 import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test';
 import { type ExtendedUIMessage } from 'twenty-shared/ai';
-import { assertIsDefinedOrThrow } from 'twenty-shared/utils';
 import { ComponentDecorator } from 'twenty-ui/testing';
 import { ThemeProvider } from 'twenty-ui/theme';
 
@@ -19,6 +18,7 @@ import { newAiChatThreadIdState } from '@/ai-chat/states/newAiChatThreadIdState'
 import { aiChatThreadDisplayedMessagesFamilyState } from '@/ai-chat/states/display/aiChatThreadDisplayedMessagesFamilyState';
 import { aiChatComposerNewThreadRecipientsFamilyState } from '@/ai-chat/composer/states/aiChatComposerNewThreadRecipientsFamilyState';
 import { currentWorkspaceMembersState } from '@/auth/states/currentWorkspaceMembersState';
+import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
 import { aiChatThreadReplyIsSendingFamilyState } from '@/ai-chat/states/reply/aiChatThreadReplyIsSendingFamilyState';
 import { initializeNewAiChatStory } from '@/inbox/testing/initializeNewAiChatStory';
 import { hasRequestedWorkspaceSetupChatState } from '@/onboarding/states/hasRequestedWorkspaceSetupChatState';
@@ -30,7 +30,10 @@ import { ChatObjectMetadataDecorator } from '~/testing/decorators/ChatObjectMeta
 import { ObjectMetadataItemsDecorator } from '~/testing/decorators/ObjectMetadataItemsDecorator';
 import { RootDecorator } from '~/testing/decorators/RootDecorator';
 import { ToastDecorator } from '~/testing/decorators/ToastDecorator';
-import { mockedWorkspaceMemberData } from '~/testing/mock-data/users';
+import {
+  mockCurrentWorkspace,
+  mockedWorkspaceMemberData,
+} from '~/testing/mock-data/users';
 
 const StyledPageChat = styled.div`
   display: flex;
@@ -98,19 +101,10 @@ const newChatParameters = {
 
 const expectNewChatWelcome = async (canvasElement: HTMLElement) => {
   const canvas = within(canvasElement);
-  const heading = await canvas.findByRole('heading', {
-    name: 'How can I help you?',
-  });
+  const heading = await canvas.findByRole('heading', { name: 'Ada' });
 
   await expect(heading).toBeVisible();
-
-  const avatar = heading.previousElementSibling;
-
-  assertIsDefinedOrThrow(avatar);
-
-  const avatarStyle = getComputedStyle(avatar);
-
-  await expect(avatarStyle.width).toBe(avatarStyle.height);
+  await expect(canvas.getByText('Your AI assistant')).toBeVisible();
 
   await expect(
     canvas.getByRole('button', { name: 'Create a workflow' }),
@@ -310,6 +304,9 @@ export const NewChatSuggestedPrompt: Story = {
 
 export const WorkspaceSetup: Story = {
   decorators: [ChatObjectMetadataDecorator, ObjectMetadataItemsDecorator],
+  beforeEach: () => {
+    jotaiStore.set(currentWorkspaceState.atom, mockCurrentWorkspace);
+  },
   render: () => <WorkspaceSetupChatStory />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -322,6 +319,9 @@ export const WorkspaceSetup: Story = {
 
 export const WorkspaceSetupCompletion: Story = {
   decorators: [ChatObjectMetadataDecorator, ObjectMetadataItemsDecorator],
+  beforeEach: () => {
+    jotaiStore.set(currentWorkspaceState.atom, mockCurrentWorkspace);
+  },
   render: () => <WorkspaceSetupChatStory />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

@@ -68,7 +68,7 @@ export const SETTINGS_ADMIN_FEATURE_FLAG_METADATA: Record<
   },
   [FeatureFlagKey.IS_FORMULA_FIELD_ENABLED]: {
     label: msg`Formula fields`,
-    description: msg`Let text, number, boolean and date fields compute their value from an expression over the record and its related records.`,
+    description: msg`Let fields compute their value from an expression over the record and its related records.`,
   },
   [FeatureFlagKey.IS_LOOKUP_COLUMNS_ENABLED]: {
     label: msg`Lookup columns`,
@@ -81,5 +81,17 @@ export const SETTINGS_ADMIN_FEATURE_FLAG_METADATA: Record<
   [FeatureFlagKey.IS_INBOX_OBJECT_NAMING_ENABLED]: {
     label: msg`Inbox object names`,
     description: msg`Use the inbox names for the chat thread and message objects. Turned on by the workspace upgrade that renames them, so don't toggle it by hand.`,
+  },
+  [FeatureFlagKey.IS_DASHBOARD_FILTERS_ENABLED]: {
+    label: msg`Dashboard filters`,
+    description: msg`Let dashboards have filters that viewers can change. Each filter applies to the widgets that use it.`,
+  },
+  [FeatureFlagKey.IS_SETTINGS_SEARCH_ENABLED]: {
+    label: msg`Settings search`,
+    description: msg`Find settings pages, tabs and sections from the command menu once you start typing.`,
+  },
+  [FeatureFlagKey.IS_APPLICATION_GRANT_APPROVAL_ENABLED]: {
+    label: msg`App permission approval`,
+    description: msg`Hold back wider access asked by a marketplace app upgrade until a member who can manage apps and roles approves it.`,
   },
 };
